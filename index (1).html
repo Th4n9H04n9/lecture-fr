@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a2238">
+<title>Lecture — đọc hiểu tiếng Pháp</title>
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Lecture%22%2C%22short_name%22%3A%22Lecture%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f5f2e8%22%2C%22theme_color%22%3A%22%231a2238%22%7D">
+<style>
+  :root{
+    --paper:#f5f2e8;       /* giấy ngà Clairefontaine */
+    --paper-line:#dcd9c9;  /* kẻ ô mờ */
+    --ink:#1a2238;         /* mực xanh-đen */
+    --ink-soft:#4a5169;
+    --accent:#9c2a2a;      /* mực đỏ ghi chú */
+    --accent-soft:#c97a5a;
+    --gold:#b08d57;
+    --known:#e6efe4;       /* nền từ đã thuộc */
+    --known-line:#86a886;
+    --card:#fffdf7;
+    --shadow:rgba(26,34,56,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:Georgia,'Times New Roman',serif;
+    background:var(--paper);
+    background-image:linear-gradient(var(--paper-line) 1px,transparent 1px);
+    background-size:100% 1.9rem;
+    color:var(--ink);
+    line-height:1.9rem;
+    overscroll-behavior:none;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:680px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;
+        padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+
+  /* En-tête */
+  header{padding:1.4rem 1.3rem .9rem;border-bottom:2px solid var(--ink);
+         display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;
+         background:var(--paper)}
+  .brand{display:flex;align-items:baseline;gap:.55rem}
+  .brand h1{font-size:1.55rem;font-weight:400;letter-spacing:.5px;line-height:1.4}
+  .brand .fl{font-size:.62rem;letter-spacing:2.5px;text-transform:uppercase;
+             color:var(--accent);font-family:Georgia,serif;border:1px solid var(--accent);
+             padding:.12rem .4rem;border-radius:2px;line-height:1}
+  .stat{font-size:.66rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink-soft);
+        text-align:right;font-family:'Helvetica Neue',Arial,sans-serif}
+  .stat b{display:block;font-size:1.4rem;color:var(--ink);font-family:Georgia,serif;
+          font-weight:400;line-height:1.4}
+
+  main{flex:1;padding:1.2rem 1.3rem 6rem}
+
+  /* Coller un texte */
+  .compose{background:var(--card);border:1px solid var(--paper-line);border-radius:3px;
+           box-shadow:0 1px 0 var(--shadow);overflow:hidden;margin-bottom:1.5rem}
+  .compose .lbl{font-family:'Helvetica Neue',Arial,sans-serif;font-size:.62rem;
+                letter-spacing:2px;text-transform:uppercase;color:var(--accent);
+                padding:.7rem .9rem .2rem}
+  textarea{width:100%;border:0;background:transparent;resize:vertical;min-height:120px;
+           padding:.2rem .9rem .9rem;font-family:Georgia,serif;font-size:1.02rem;
+           line-height:1.7rem;color:var(--ink)}
+  textarea:focus{outline:none}
+  textarea::placeholder{color:#a9a48f;font-style:italic}
+  .compose .bar{display:flex;gap:.5rem;padding:.7rem .9rem;border-top:1px dashed var(--paper-line);
+                flex-wrap:wrap;align-items:center}
+  .btn{font-family:'Helvetica Neue',Arial,sans-serif;font-size:.72rem;letter-spacing:1.2px;
+       text-transform:uppercase;border:1px solid var(--ink);background:var(--ink);color:var(--paper);
+       padding:.55rem 1rem;border-radius:2px;cursor:pointer;transition:.15s}
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{background:transparent;color:var(--ink)}
+  .btn.ghost:active{background:var(--ink);color:var(--paper)}
+  .samples{display:flex;gap:.4rem;flex-wrap:wrap;margin-left:auto}
+  .chip{font-family:'Helvetica Neue',Arial,sans-serif;font-size:.66rem;letter-spacing:.5px;
+        border:1px solid var(--gold);color:var(--gold);background:transparent;
+        padding:.35rem .6rem;border-radius:14px;cursor:pointer}
+  .chip:active{background:var(--gold);color:var(--card)}
+
+  /* Texte de lecture */
+  .reader{display:none}
+  .reader.on{display:block}
+  .meta{font-family:'Helvetica Neue',Arial,sans-serif;font-size:.64rem;letter-spacing:1.5px;
+        text-transform:uppercase;color:var(--ink-soft);margin-bottom:.8rem;
+        display:flex;justify-content:space-between;align-items:center}
+  .meta a{color:var(--accent);cursor:pointer;text-decoration:none;border-bottom:1px solid var(--accent)}
+  .text{font-size:1.18rem;line-height:1.9rem}
+  /* mỗi từ là một mục có thể chạm */
+  w{cursor:pointer;border-radius:3px;padding:0 .02em;transition:background .12s}
+  w:active{background:#ece6d2}
+  w.known{background:var(--known);box-shadow:inset 0 -2px 0 var(--known-line)}
+  w.sel{background:var(--ink);color:var(--paper)}
+
+  /* Tiroir de définition */
+  .scrim{position:fixed;inset:0;background:rgba(26,34,56,.34);opacity:0;pointer-events:none;
+         transition:.22s;z-index:40}
+  .scrim.on{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card);
+          border-top:3px solid var(--ink);border-radius:14px 14px 0 0;
+          box-shadow:0 -8px 30px rgba(26,34,56,.22);
+          transform:translateY(105%);transition:transform .26s cubic-bezier(.22,1,.36,1);
+          max-width:680px;margin:0 auto;padding:1.1rem 1.3rem calc(1.4rem + env(safe-area-inset-bottom));
+          max-height:74vh;overflow-y:auto}
+  .drawer.on{transform:translateY(0)}
+  .grip{width:38px;height:4px;background:var(--paper-line);border-radius:2px;margin:0 auto .9rem}
+  .dword{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap;margin-bottom:.2rem}
+  .dword h2{font-size:1.8rem;font-weight:400;color:var(--ink)}
+  .dword .pos{font-family:'Helvetica Neue',Arial,sans-serif;font-size:.62rem;letter-spacing:1.5px;
+              text-transform:uppercase;color:var(--card);background:var(--accent-soft);
+              padding:.18rem .45rem;border-radius:2px}
+  .dlemma{font-style:italic;color:var(--ink-soft);font-size:.95rem;margin-bottom:.7rem}
+  .ddefs{border-top:1px dashed var(--paper-line);padding-top:.7rem}
+  .ddefs ol{list-style:none;counter-reset:d}
+  .ddefs li{counter-increment:d;position:relative;padding-left:1.6rem;margin-bottom:.55rem;
+            line-height:1.6rem}
+  .ddefs li::before{content:counter(d);position:absolute;left:0;top:.05rem;
+                    font-family:'Helvetica Neue',Arial,sans-serif;font-size:.7rem;
+                    color:var(--accent);border:1px solid var(--accent);border-radius:50%;
+                    width:1.15rem;height:1.15rem;display:flex;align-items:center;justify-content:center}
+  .loading{color:var(--ink-soft);font-style:italic;padding:.5rem 0}
+  .src{font-family:'Helvetica Neue',Arial,sans-serif;font-size:.6rem;letter-spacing:1px;
+       text-transform:uppercase;color:#a9a48f;margin-top:.4rem}
+  .dact{display:flex;gap:.55rem;margin-top:1rem;border-top:1px dashed var(--paper-line);padding-top:.9rem}
+
+  /* Liste de vocabulaire */
+  .vocab{margin-top:2rem;border-top:2px solid var(--ink);padding-top:1rem;display:none}
+  .vocab.on{display:block}
+  .vocab h3{font-family:'Helvetica Neue',Arial,sans-serif;font-size:.7rem;letter-spacing:2px;
+            text-transform:uppercase;color:var(--ink-soft);margin-bottom:.8rem;
+            display:flex;justify-content:space-between}
+  .vitem{display:flex;align-items:baseline;gap:.6rem;padding:.5rem 0;
+         border-bottom:1px solid var(--paper-line)}
+  .vitem .fr{font-size:1.05rem;min-width:32%}
+  .vitem .vi{color:var(--ink-soft);font-size:.92rem;flex:1}
+  .vitem .x{color:#c0bba5;cursor:pointer;font-size:1.1rem;padding:0 .3rem}
+  .empty{color:var(--ink-soft);font-style:italic;font-size:.95rem;padding:.5rem 0}
+
+  /* Barre inférieure */
+  .tabbar{position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--paper);
+          border-top:2px solid var(--ink);display:flex;max-width:680px;margin:0 auto;
+          padding-bottom:env(safe-area-inset-bottom)}
+  .tabbar button{flex:1;background:transparent;border:0;padding:.7rem 0 .8rem;cursor:pointer;
+                 font-family:'Helvetica Neue',Arial,sans-serif;font-size:.62rem;letter-spacing:1.5px;
+                 text-transform:uppercase;color:var(--ink-soft);position:relative}
+  .tabbar button.on{color:var(--ink)}
+  .tabbar button.on::after{content:'';position:absolute;top:-2px;left:18%;right:18%;height:2px;background:var(--accent)}
+  .tabbar .ico{display:block;font-size:1.15rem;margin-bottom:.15rem;font-family:Georgia,serif}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>Lecture</h1><span class="fl">français</span>
+    </div>
+    <div class="stat"><b id="kCount">0</b>mots appris</div>
+  </header>
+
+  <main>
+    <!-- onglet Lire -->
+    <section id="tab-read">
+      <div class="compose" id="composer">
+        <div class="lbl">Coller un texte français</div>
+        <textarea id="input" placeholder="Collez ici un article, un extrait de roman, une actualité…"></textarea>
+        <div class="bar">
+          <button class="btn" id="loadBtn">Lire le texte</button>
+          <div class="samples">
+            <button class="chip" data-s="camus">Camus</button>
+            <button class="chip" data-s="news">Actualité</button>
+            <button class="chip" data-s="hugo">Hugo</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="reader" id="reader">
+        <div class="meta">
+          <span id="readerInfo">— mots</span>
+          <a id="resetBtn">Nouveau texte</a>
+        </div>
+        <div class="text" id="text"></div>
+      </div>
+    </section>
+
+    <!-- onglet Vocabulaire -->
+    <section id="tab-vocab" class="vocab">
+      <h3><span>Mon vocabulaire</span><span id="vCount">0</span></h3>
+      <div id="vlist"></div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button id="navRead" class="on"><span class="ico">¶</span>Lire</button>
+    <button id="navVocab"><span class="ico">✦</span>Vocabulaire</button>
+  </nav>
+</div>
+
+<!-- Tiroir -->
+<div class="scrim" id="scrim"></div>
+<div class="drawer" id="drawer">
+  <div class="grip"></div>
+  <div class="dword"><h2 id="dWord"></h2><span class="pos" id="dPos" style="display:none"></span></div>
+  <div class="dlemma" id="dLemma" style="display:none"></div>
+  <div class="ddefs" id="dDefs"></div>
+  <div class="src" id="dSrc"></div>
+  <div class="dact">
+    <button class="btn" id="markBtn">Marquer comme appris</button>
+    <button class="btn ghost" id="closeBtn">Fermer</button>
+  </div>
+</div>
+
+<script>
+/* ---------- Stockage persistant (IndexedDB) ---------- */
+const store = {
+  known: new Set(),      // lemmes marqués appris
+  vocab: new Map(),      // lemme -> {fr, vi, pos}
+};
+
+let _db = null;
+function openDB(){
+  return new Promise((resolve)=>{
+    try{
+      const req = indexedDB.open("lecture-fr", 1);
+      req.onupgradeneeded = e => {
+        const db = e.target.result;
+        if(!db.objectStoreNames.contains("vocab")) db.createObjectStore("vocab", {keyPath:"lemma"});
+      };
+      req.onsuccess = e => { _db = e.target.result; resolve(true); };
+      req.onerror = () => resolve(false);   // repli mémoire si IndexedDB indisponible
+    }catch(e){ resolve(false); }
+  });
+}
+function dbPut(rec){
+  if(!_db) return;
+  try{ _db.transaction("vocab","readwrite").objectStore("vocab").put(rec); }catch(e){}
+}
+function dbDelete(lemma){
+  if(!_db) return;
+  try{ _db.transaction("vocab","readwrite").objectStore("vocab").delete(lemma); }catch(e){}
+}
+function dbLoadAll(){
+  return new Promise((resolve)=>{
+    if(!_db) return resolve([]);
+    try{
+      const req = _db.transaction("vocab","readonly").objectStore("vocab").getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => resolve([]);
+    }catch(e){ resolve([]); }
+  });
+}
+
+/* ---------- Mini-dictionnaire FR->VI intégré (hors ligne) ----------
+   Les mots les plus fréquents : fonctionne sans réseau.
+   Wiktionary sert de repli pour tout le reste. */
+const DICT = {
+  "le":{vi:"(mạo từ xác định, giống đực)",pos:"art"},
+  "la":{vi:"(mạo từ xác định, giống cái)",pos:"art"},
+  "les":{vi:"(mạo từ xác định, số nhiều)",pos:"art"},
+  "un":{vi:"một (giống đực)",pos:"art"},"une":{vi:"một (giống cái)",pos:"art"},
+  "de":{vi:"của; từ",pos:"prép"},"des":{vi:"(mạo từ bộ phận, số nhiều)",pos:"art"},
+  "du":{vi:"của (de+le)",pos:"prép"},"et":{vi:"và",pos:"conj"},"ou":{vi:"hoặc",pos:"conj"},
+  "mais":{vi:"nhưng",pos:"conj"},"que":{vi:"rằng; mà",pos:"conj"},"qui":{vi:"ai; người mà",pos:"pron"},
+  "ne":{vi:"(phủ định)",pos:"adv"},"pas":{vi:"không (phủ định)",pos:"adv"},"plus":{vi:"hơn; nữa",pos:"adv"},
+  "ce":{vi:"này; đó",pos:"dét"},"cette":{vi:"này (giống cái)",pos:"dét"},"cet":{vi:"này",pos:"dét"},
+  "il":{vi:"anh ấy; nó",pos:"pron"},"elle":{vi:"cô ấy; nó",pos:"pron"},
+  "je":{vi:"tôi",pos:"pron"},"tu":{vi:"bạn (thân mật)",pos:"pron"},"nous":{vi:"chúng tôi",pos:"pron"},
+  "vous":{vi:"các bạn; ngài",pos:"pron"},"ils":{vi:"họ (giống đực)",pos:"pron"},"elles":{vi:"họ (giống cái)",pos:"pron"},
+  "on":{vi:"người ta; chúng ta",pos:"pron"},"se":{vi:"(đại từ phản thân)",pos:"pron"},
+  "son":{vi:"của anh/cô ấy",pos:"dét"},"sa":{vi:"của anh/cô ấy (cái)",pos:"dét"},"ses":{vi:"của anh/cô ấy (nhiều)",pos:"dét"},
+  "mon":{vi:"của tôi",pos:"dét"},"ma":{vi:"của tôi (cái)",pos:"dét"},"mes":{vi:"của tôi (nhiều)",pos:"dét"},
+  "être":{vi:"thì, là, ở",pos:"verbe"},"est":{vi:"là, thì (être)",pos:"verbe"},"sont":{vi:"là (số nhiều, être)",pos:"verbe"},
+  "était":{vi:"đã là (quá khứ, être)",pos:"verbe"},"étaient":{vi:"đã là (số nhiều)",pos:"verbe"},
+  "avoir":{vi:"có",pos:"verbe"},"a":{vi:"có (avoir)",pos:"verbe"},"ont":{vi:"có (số nhiều)",pos:"verbe"},
+  "avait":{vi:"đã có (quá khứ)",pos:"verbe"},"fait":{vi:"làm (faire); sự việc",pos:"verbe"},
+  "faire":{vi:"làm",pos:"verbe"},"dit":{vi:"nói (dire)",pos:"verbe"},"dire":{vi:"nói",pos:"verbe"},
+  "voir":{vi:"thấy, nhìn",pos:"verbe"},"vu":{vi:"đã thấy",pos:"verbe"},
+  "aller":{vi:"đi",pos:"verbe"},"va":{vi:"đi (aller)",pos:"verbe"},"venir":{vi:"đến",pos:"verbe"},
+  "savoir":{vi:"biết",pos:"verbe"},"sait":{vi:"biết (savoir)",pos:"verbe"},
+  "pouvoir":{vi:"có thể",pos:"verbe"},"peut":{vi:"có thể (pouvoir)",pos:"verbe"},
+  "vouloir":{vi:"muốn",pos:"verbe"},"veut":{vi:"muốn (vouloir)",pos:"verbe"},
+  "prendre":{vi:"lấy, cầm",pos:"verbe"},"donner":{vi:"cho, đưa",pos:"verbe"},
+  "homme":{vi:"người đàn ông",pos:"nom"},"femme":{vi:"người phụ nữ",pos:"nom"},
+  "jour":{vi:"ngày",pos:"nom"},"nuit":{vi:"đêm",pos:"nom"},"temps":{vi:"thời gian; thời tiết",pos:"nom"},
+  "vie":{vi:"cuộc sống",pos:"nom"},"mort":{vi:"cái chết; chết",pos:"nom"},
+  "monde":{vi:"thế giới",pos:"nom"},"main":{vi:"bàn tay",pos:"nom"},"yeux":{vi:"đôi mắt",pos:"nom"},
+  "soleil":{vi:"mặt trời",pos:"nom"},"mer":{vi:"biển",pos:"nom"},"ciel":{vi:"bầu trời",pos:"nom"},
+  "chose":{vi:"thứ, đồ vật",pos:"nom"},"rien":{vi:"không gì cả",pos:"pron"},"tout":{vi:"tất cả",pos:"dét"},
+  "très":{vi:"rất",pos:"adv"},"bien":{vi:"tốt; rất",pos:"adv"},"toujours":{vi:"luôn luôn",pos:"adv"},
+  "encore":{vi:"vẫn; lại",pos:"adv"},"jamais":{vi:"không bao giờ",pos:"adv"},
+  "grand":{vi:"to, lớn",pos:"adj"},"petit":{vi:"nhỏ, bé",pos:"adj"},"beau":{vi:"đẹp",pos:"adj"},
+  "premier":{vi:"đầu tiên",pos:"adj"},"dernier":{vi:"cuối cùng",pos:"adj"},
+  "pour":{vi:"cho, để",pos:"prép"},"avec":{vi:"với",pos:"prép"},"sans":{vi:"không có",pos:"prép"},
+  "dans":{vi:"trong",pos:"prép"},"sur":{vi:"trên",pos:"prép"},"sous":{vi:"dưới",pos:"prép"},
+  "entre":{vi:"giữa",pos:"prép"},"vers":{vi:"về phía",pos:"prép"},"chez":{vi:"ở nhà; tại chỗ",pos:"prép"},
+  "comme":{vi:"như; bởi vì",pos:"conj"},"quand":{vi:"khi nào",pos:"conj"},"parce":{vi:"(parce que: bởi vì)",pos:"conj"},
+  "soleil":{vi:"mặt trời",pos:"nom"},"absurde":{vi:"phi lý",pos:"adj"},
+};
+
+/* ---------- Textes d'exemple ---------- */
+const SAMPLES = {
+  camus: "Aujourd'hui, maman est morte. Ou peut-être hier, je ne sais pas. J'ai reçu un télégramme de l'asile : « Mère décédée. Enterrement demain. Sentiments distingués. » Cela ne veut rien dire. C'était peut-être hier.",
+  hugo: "Il faisait nuit. Le ciel était sombre et profond. Les étoiles brillaient au-dessus de la ville endormie. Un homme marchait seul dans la rue silencieuse, perdu dans ses pensées les plus sombres.",
+  news: "Le gouvernement a annoncé aujourd'hui de nouvelles mesures économiques. Le premier ministre a déclaré que ces réformes étaient nécessaires pour l'avenir du pays. Les syndicats ont exprimé leur inquiétude face à ces changements."
+};
+
+/* ---------- Outils ---------- */
+const $ = s => document.querySelector(s);
+const norm = w => w.toLowerCase().replace(/^[«»"'(\[]+|[.,;:!?…»«"')\]]+$/g,"").replace(/^['']|['']$/g,"");
+
+function renderText(raw){
+  const text = $("#text");
+  text.innerHTML = "";
+  const tokens = raw.match(/[\p{L}'']+|[^\p{L}]+/gu) || [];
+  let wordCount = 0;
+  tokens.forEach(tok=>{
+    if(/[\p{L}]/u.test(tok)){
+      wordCount++;
+      const el = document.createElement("w");
+      el.textContent = tok;
+      const lemma = norm(tok);
+      if(store.known.has(lemma)) el.classList.add("known");
+      el.addEventListener("click",()=>openWord(tok,el));
+      text.appendChild(el);
+    } else {
+      text.appendChild(document.createTextNode(tok));
+    }
+  });
+  $("#readerInfo").textContent = wordCount + " mots";
+  $("#reader").classList.add("on");
+  $("#composer").style.display="none";
+}
+
+/* ---------- Recherche : dico intégré puis Wiktionary ---------- */
+let current = null;
+async function openWord(surface, el){
+  document.querySelectorAll("w.sel").forEach(w=>w.classList.remove("sel"));
+  el.classList.add("sel");
+  const lemma = norm(surface);
+  current = {surface, lemma, el};
+  $("#dWord").textContent = surface.replace(/^[«»"'(\[]+|[.,;:!?…»«"')\]]+$/g,"");
+  $("#dPos").style.display="none";
+  $("#dLemma").style.display="none";
+  $("#dSrc").textContent="";
+  openDrawer();
+
+  // 1) dico intégré
+  const hit = DICT[lemma];
+  if(hit){
+    showDef([hit.vi], hit.pos, null, "Dictionnaire intégré");
+  } else {
+    $("#dDefs").innerHTML = '<div class="loading">Recherche dans le Wiktionnaire…</div>';
+  }
+
+  // 2) Wiktionary (enrichit / repli) — CORS activé sur l'API REST
+  try{
+    const r = await fetch(`https://fr.wiktionary.org/api/rest_v1/page/definition/${encodeURIComponent(lemma)}`);
+    if(r.ok){
+      const data = await r.json();
+      const fr = data.fr || [];
+      let pos=null, defs=[], lemmaTxt=null;
+      for(const sec of fr){
+        if(!pos) pos = sec.partOfSpeech;
+        (sec.definitions||[]).slice(0,4).forEach(d=>{
+          const clean = (d.definition||"").replace(/<[^>]+>/g,"").trim();
+          if(clean) defs.push(clean);
+        });
+      }
+      if(defs.length){
+        // si on avait déjà un hit intégré, on garde la trad VI en tête
+        const head = hit ? [`<b>${hit.vi}</b>`, ...defs.slice(0,3)] : defs.slice(0,5);
+        showDef(head, pos||(hit&&hit.pos), null, hit? "Intégré + Wiktionnaire (FR)":"Wiktionnaire (FR)");
+        return;
+      }
+    }
+    if(!hit){
+      showDef(["Aucune définition trouvée. Vérifiez l'orthographe, ou marquez quand même comme appris."], null, null, "—");
+    }
+  }catch(e){
+    if(!hit){
+      showDef(["Hors ligne : ce mot n'est pas dans le dictionnaire intégré. Reconnectez-vous pour le Wiktionnaire."], null, null, "Hors ligne");
+    }
+  }
+}
+
+function showDef(defs, pos, lemma, src){
+  if(pos){ $("#dPos").textContent = pos; $("#dPos").style.display=""; }
+  if(lemma){ $("#dLemma").textContent = lemma; $("#dLemma").style.display=""; }
+  $("#dSrc").textContent = src || "";
+  $("#dDefs").innerHTML = "<ol>"+defs.map(d=>`<li>${d}</li>`).join("")+"</ol>";
+}
+
+/* ---------- Tiroir ---------- */
+function openDrawer(){ $("#drawer").classList.add("on"); $("#scrim").classList.add("on"); }
+function closeDrawer(){
+  $("#drawer").classList.remove("on"); $("#scrim").classList.remove("on");
+  document.querySelectorAll("w.sel").forEach(w=>w.classList.remove("sel"));
+}
+
+/* ---------- Marquer / vocabulaire ---------- */
+function markLearned(){
+  if(!current) return;
+  const {lemma, el} = current;
+  store.known.add(lemma);
+  // trad courte pour la liste : dico intégré, sinon 1re déf affichée
+  const firstDef = $("#dDefs li") ? $("#dDefs li").textContent : "";
+  const vi = DICT[lemma] ? DICT[lemma].vi : firstDef.replace(/<[^>]+>/g,"").slice(0,80);
+  store.vocab.set(lemma,{fr:current.surface.replace(/^[«»"'(\[]+|[.,;:!?…»«"')\]]+$/g,""),vi,pos:$("#dPos").textContent});
+  dbPut({lemma, fr:store.vocab.get(lemma).fr, vi, pos:$("#dPos").textContent});
+  // marque toutes les occurrences
+  document.querySelectorAll("w").forEach(w=>{ if(norm(w.textContent)===lemma) w.classList.add("known"); });
+  refreshStats(); renderVocab();
+  closeDrawer();
+}
+
+function refreshStats(){
+  $("#kCount").textContent = store.known.size;
+  $("#vCount").textContent = store.vocab.size;
+}
+
+function renderVocab(){
+  const c = $("#vlist");
+  if(store.vocab.size===0){ c.innerHTML = '<div class="empty">Aucun mot encore. Touchez un mot pendant la lecture, puis « Marquer comme appris ».</div>'; return; }
+  c.innerHTML="";
+  [...store.vocab.entries()].reverse().forEach(([lemma,v])=>{
+    const row=document.createElement("div"); row.className="vitem";
+    row.innerHTML=`<span class="fr">${v.fr}</span><span class="vi">${v.vi||"—"}</span><span class="x" data-l="${lemma}">×</span>`;
+    row.querySelector(".x").addEventListener("click",()=>{
+      store.vocab.delete(lemma); store.known.delete(lemma); dbDelete(lemma);
+      document.querySelectorAll("w").forEach(w=>{ if(norm(w.textContent)===lemma) w.classList.remove("known"); });
+      refreshStats(); renderVocab();
+    });
+    c.appendChild(row);
+  });
+}
+
+/* ---------- Onglets ---------- */
+function showTab(name){
+  const read = name==="read";
+  $("#tab-read").style.display = read? "block":"none";
+  $("#tab-vocab").classList.toggle("on", !read);
+  $("#navRead").classList.toggle("on", read);
+  $("#navVocab").classList.toggle("on", !read);
+  if(!read) renderVocab();
+}
+
+/* ---------- Câblage ---------- */
+$("#loadBtn").addEventListener("click",()=>{
+  const v = $("#input").value.trim();
+  if(v) renderText(v);
+});
+document.querySelectorAll(".chip").forEach(c=>{
+  c.addEventListener("click",()=>{ $("#input").value = SAMPLES[c.dataset.s]; renderText(SAMPLES[c.dataset.s]); });
+});
+$("#resetBtn").addEventListener("click",()=>{
+  $("#reader").classList.remove("on"); $("#composer").style.display="block";
+  $("#input").focus();
+});
+$("#markBtn").addEventListener("click",markLearned);
+$("#closeBtn").addEventListener("click",closeDrawer);
+$("#scrim").addEventListener("click",closeDrawer);
+$("#navRead").addEventListener("click",()=>showTab("read"));
+$("#navVocab").addEventListener("click",()=>showTab("vocab"));
+
+/* ---------- Démarrage ---------- */
+(async function init(){
+  await openDB();
+  const rows = await dbLoadAll();
+  rows.forEach(r=>{ store.known.add(r.lemma); store.vocab.set(r.lemma,{fr:r.fr,vi:r.vi,pos:r.pos}); });
+  refreshStats();
+  renderVocab();
+})();</script>
+</body>
+</html>
